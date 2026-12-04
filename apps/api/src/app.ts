@@ -20,6 +20,7 @@ import { MetaModule } from './modules/meta';
 import { ProspectingModule } from './modules/prospecting';
 import { WhatsappModule } from './modules/whatsapp';
 import { AiModule } from './modules/ai/ai.module';
+import { ProspectAgentModule } from './modules/prospect-agent';
 
 // BigInt (campaign budgets) → JSON number
 (BigInt.prototype as any).toJSON = function () { return Number(this); };
@@ -49,7 +50,7 @@ const serveWeb = process.env.NODE_ENV === 'production' && !process.env.VERCEL &&
     JwtModule.registerAsync({ global: true, useFactory: () => ({ secret: process.env.JWT_SECRET, signOptions: { issuer: 'eazazi-lead' } }) }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     ...(serveWeb ? [ServeStaticModule.forRoot({ rootPath: webDist, exclude: ['/api/{*path}'] })] : []),
-    AuthModule, BillingModule, LeadsModule, ImportsModule, CrmModule, MetaModule, ProspectingModule, WhatsappModule, AiModule, AdminModule,
+    AuthModule, BillingModule, LeadsModule, ImportsModule, CrmModule, MetaModule, ProspectingModule, WhatsappModule, AiModule, ProspectAgentModule, AdminModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

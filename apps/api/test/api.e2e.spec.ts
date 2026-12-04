@@ -438,3 +438,52 @@ describe('ai layer', () => {
     }
   });
 });
+
+describe('prospecting agent', () => {
+  it('only ever calls allowlisted hosts', async () => {
+    const { assertAllowedUrl, ALLOWED_HOSTS } = await import('../src/modules/prospect-agent');
+    expect([...ALLOWED_HOSTS]).toEqual(['graph.facebook.com']);
+    expect(() => assertAllowedUrl('https://graph.facebook.com/v24.0/1?fields=x')).not.toThrow();
+    expect(() => assertAllowedUrl('https://www.instagram.com/someone/')).toThrow();
+    expect(() => assertAllowedUrl('http://graph.facebook.com/v24.0/1')).toThrow();
+    expect(() => assertAllowedUrl('https://graph.facebook.com.evil.example/x')).toThrow();
+  });
+
+  it('runs a goal from owner lists, de-duplicates against the CRM, and only creates leads on accept', async () => {
+    process.env.AI_ENABLED = 'false';
+    const a = await register('agent');
+    await request(http).post('/api/leads').set(auth(a.token)).send({ instagramUsername: 'already_here' }).expect(201);
+
+    const run = await request(http).post('/api/prospecting/agent/run').set(auth(a.token))
+      .send({ goal: 'فروشگاه موبایل تهران', text: '@new_shop_one\nhttps://instagram.com/new_shop_two\n@already_here\n@new_shop_one' }).expect(201);
+    expect(run.body.status).toBe('DONE');
+    expect(run.body.stats.fromList).toBe(3);
+    expect(run.body.stats.duplicates).toBe(1);
+    expect(run.body.stats.suggested).toBe(2);
+
+    const list = await request(http).get('/api/prospecting/agent/suggestions').set(auth(a.token)).expect(200);
+    expect(list.body).toHaveLength(2);
+    expect(list.body.every((s: any) => s.status === 'PENDING')).toBe(true);
+    // nothing became a lead yet
+    expect((await request(http).get('/api/leads').set(auth(a.token))).body.total).toBe(1);
+
+    const accepted = await request(http).post(`/api/prospecting/agent/suggestions/${list.body[0].id}/accept`).set(auth(a.token)).expect(201);
+    expect(accepted.body.leadId).toBeTruthy();
+    expect((await request(http).get('/api/leads').set(auth(a.token))).body.total).toBe(2);
+    await request(http).post(`/api/prospecting/agent/suggestions/${list.body[0].id}/accept`).set(auth(a.token)).expect(400);
+
+    const rejected = await request(http).post(`/api/prospecting/agent/suggestions/${list.body[1].id}/reject`).set(auth(a.token)).expect(201);
+    expect(rejected.body.ok).toBe(true);
+
+    // tenant isolation
+    const b = await register('agent2');
+    expect((await request(http).get('/api/prospecting/agent/suggestions').set(auth(b.token))).body).toHaveLength(0);
+    await request(http).post(`/api/prospecting/agent/suggestions/${list.body[1].id}/accept`).set(auth(b.token)).expect(404);
+    expect((await request(http).get('/api/prospecting/agent/runs').set(auth(b.token))).body).toHaveLength(0);
+  });
+
+  it('validates the goal', async () => {
+    const a = await register('agent3');
+    await request(http).post('/api/prospecting/agent/run').set(auth(a.token)).send({ goal: 'x' }).expect(400);
+  });
+});

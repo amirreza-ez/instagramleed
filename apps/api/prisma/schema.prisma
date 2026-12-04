@@ -142,9 +142,51 @@ model Organization {
   activities    Activity[]
   templates     MessageTemplate[]
   aiUsage       AiUsage[]
+  prospectRuns  ProspectRun[]
+  suggestions   ProspectSuggestion[]
   whatsapp      WhatsappAccount?
   waMessages    WhatsappMessage[]
   optOuts       OptOut[]
+}
+
+/** One prospecting-agent run: goal, sources used and counters. */
+model ProspectRun {
+  id             String   @id @default(cuid())
+  organizationId String
+  createdById    String?
+  goal           String
+  status         String   @default("RUNNING") // RUNNING | DONE | FAILED
+  stats          Json?
+  createdAt      DateTime @default(now())
+  finishedAt     DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  suggestions    ProspectSuggestion[]
+
+  @@index([organizationId, createdAt])
+}
+
+/** A candidate the agent proposes; nothing becomes a lead until a human accepts it. */
+model ProspectSuggestion {
+  id             String   @id @default(cuid())
+  organizationId String
+  runId          String?
+  source         String   // LIST | CRM | BUSINESS_DISCOVERY | WEB
+  sourceUrl      String?
+  instagramUsername String?
+  businessName   String?
+  city           String?
+  website        String?
+  phone          String?
+  reason         String?
+  score          Int      @default(0)
+  status         String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  leadId         String?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  run            ProspectRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, instagramUsername])
+  @@index([organizationId, status, score])
 }
 
 /** One AI call: tier, tokens, estimated cost, latency and outcome (drives the usage panel). */

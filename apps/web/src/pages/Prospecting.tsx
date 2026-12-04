@@ -12,7 +12,9 @@ import { useAuth } from '../lib/auth';
 import { faNum } from '../lib/fa';
 import { useCampaigns, useCategories } from '../lib/hooks';
 
-type Tab = 'queue' | 'find' | 'templates';
+import { AgentTab } from '../components/AgentTab';
+
+type Tab = 'queue' | 'find' | 'agent' | 'templates';
 
 export function fillTemplate(body: string, lead: any, org: any) {
   const name = lead.fullName || lead.businessName || (lead.instagramUsername ? `@${lead.instagramUsername}` : 'همکار');
@@ -38,9 +40,10 @@ export default function Prospecting() {
   return (
     <div className="animate-in space-y-5">
       <PageHeader title="پیج‌یابی و ارتباط" subtitle="پیج‌های هدف را پیدا کنید، به صف ارتباط اضافه کنید و هر روز با پیام آماده به آن‌ها پیام بدهید" hint="اولین قدم: آیدی پیج‌ها را در کادر بالا پیست کن و «افزودن به صف» را بزن." actions={<HelpHint topic="prospecting" />} />
-      <Tabs value={tab} onChange={setTab} items={[{ value: 'queue', label: 'صف ارتباط امروز' }, { value: 'find', label: 'پیدا کردن پیج‌ها' }, { value: 'templates', label: 'پیام‌های آماده' }]} />
+      <Tabs value={tab} onChange={setTab} items={[{ value: 'queue', label: 'صف ارتباط امروز' }, { value: 'find', label: 'پیدا کردن پیج‌ها' }, { value: 'agent', label: 'عامل پیج‌یابی' }, { value: 'templates', label: 'پیام‌های آماده' }]} />
       {tab === 'queue' && <Queue onFind={() => setTab('find')} />}
       {tab === 'find' && <Find onDone={() => setTab('queue')} />}
+      {tab === 'agent' && <AgentTab onDone={() => setTab('queue')} />}
       {tab === 'templates' && <Templates />}
     </div>
   );
