@@ -373,6 +373,8 @@ model Lead {
   @@index([organizationId, normUsername])
   @@index([organizationId, normEmail])
   @@index([organizationId, externalId])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, priority, createdAt])
 }
 
 model Activity {
