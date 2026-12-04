@@ -27,7 +27,7 @@ export default function Tasks() {
 
   return (
     <div className="animate-in">
-      <PageHeader title="پیگیری‌های فروش" subtitle="یادآوری تماس‌ها و کارهای فروش؛ هنگام سررسید اعلان دریافت می‌کنید"
+      <PageHeader title="پیگیری‌های فروش" subtitle="یادآوری تماس‌ها و کارهای فروش؛ هنگام سررسید اعلان دریافت می‌کنید" hint="اولین قدم: برای هر سرنخ داغ یک پیگیری با تاریخ بساز."
         actions={can('AGENT') && <Button icon={<Plus className="size-4" />} onClick={() => setModal({ open: true })}>پیگیری جدید</Button>} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Tabs value={view} onChange={setView} items={[{ value: 'today', label: 'امروز و قبل' }, { value: 'overdue', label: 'عقب‌افتاده' }, { value: 'open', label: 'همه باز' }, { value: 'done', label: 'انجام‌شده' }]} />
@@ -37,7 +37,8 @@ export default function Tasks() {
       </div>
       <Card>
         {isLoading ? <Loading /> : error ? <ErrorState error={error} retry={refetch} /> : !data?.length ? (
-          <Empty icon={<CalendarCheck2 className="size-7" />} title="پیگیری‌ای در این بخش نیست" text="همه کارها انجام شده است 👌" />
+          <Empty icon={<CalendarCheck2 className="size-7" />} title="پیگیری‌ای در این بخش نیست" text="همه کارها انجام شده است 👌 یا هنوز پیگیری نساخته‌ای."
+            actions={can('AGENT') ? <><Button onClick={() => setModal({ open: true })}>پیگیری جدید</Button><Link to="/leads"><Button variant="secondary">دیدن سرنخ‌ها</Button></Link></> : undefined} />
         ) : (
           <ul className="divide-y divide-navy-50">
             {data.map((t) => {

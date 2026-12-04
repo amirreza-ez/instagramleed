@@ -152,11 +152,18 @@ export class AuthController {
       include: { memberships: { include: { organization: { select: { id: true, name: true } } } } },
     });
     return {
-      user: { id: user.id, name: user.name, email: user.email, isSuperAdmin: user.isSuperAdmin },
+      user: { id: user.id, name: user.name, email: user.email, isSuperAdmin: user.isSuperAdmin, tourSeen: !!user.tourSeenAt },
       role: ctx.role,
       organizationId: ctx.orgId,
       organizations: user.memberships.map((m) => ({ ...m.organization, role: m.role })),
     };
+  }
+
+  /** Marks the first-run guided tour as seen (completed or skipped) for the current user. */
+  @Post('tour-seen')
+  async tourSeen(@Ctx() ctx: AuthCtx) {
+    await this.prisma.user.update({ where: { id: ctx.userId }, data: { tourSeenAt: new Date() } });
+    return { ok: true };
   }
 
   @Post('change-password')

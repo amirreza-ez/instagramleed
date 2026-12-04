@@ -3,7 +3,7 @@ import { Copy, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Avatar, Badge, Button, Card, CardHeader, Confirm, Field, Input, Loading, Modal, Pagination, Select, Tabs } from '../components/ui';
+import { Avatar, Badge, Button, Card, CardHeader, Confirm, Field, Input, Loading, Modal, PageHeader, Pagination, Select, Tabs } from '../components/ui';
 import { api, apiBase, del, download, patch, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faAgo, faDateTime, faNum, ROLE, ROLE_RANK } from '../lib/fa';
@@ -186,7 +186,7 @@ export default function SettingsPage() {
   const tab = (sp.get('tab') as Tab) || 'org';
   return (
     <div className="animate-in space-y-5">
-      <h1 className="text-2xl font-extrabold text-navy-900">تنظیمات</h1>
+      <PageHeader title="تنظیمات" subtitle="پروفایل سازمان، کاربران، سقف‌ها و لینک فرم عمومی" hint="اولین قدم: نام کسب‌وکار را کامل کن و سقف پیام روزانه را تنظیم کن." />
       <div className="overflow-x-auto"><Tabs value={tab} onChange={(v) => setSp({ tab: v })} items={items} /></div>
       {tab === 'org' && <OrgProfile />}
       {tab === 'categories' && <Categories />}

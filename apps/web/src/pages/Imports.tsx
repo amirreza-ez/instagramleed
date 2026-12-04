@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, CardHeader, Empty, Field, Input, PageHeader, Progress, Select, cx } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { api, apiRaw, download, post, qs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faAgo, faNum, JOB_STATUS } from '../lib/fa';
@@ -87,8 +88,9 @@ export default function Imports() {
 
   return (
     <div className="animate-in space-y-5">
-      <PageHeader title="ورود و خروج داده" subtitle="فایل CSV یا اکسل مشتریان را وارد کنید؛ ستون‌ها خودکار شناسایی و تکراری‌ها ادغام می‌شوند."
+      <PageHeader title="ورود و خروج داده" subtitle="فایل CSV یا اکسل مشتریان را وارد کنید؛ ستون‌ها خودکار شناسایی و تکراری‌ها ادغام می‌شوند." hint="اولین قدم: فایل نمونه را دانلود کن و با همان ستون‌ها آماده کن."
         actions={<>
+          <HelpHint topic="import" />
           <Button variant="secondary" icon={<FileSpreadsheet className="size-4" />} onClick={() => download('/imports/template.xlsx', 'template.xlsx')}>دریافت فایل نمونه</Button>
           {can('AGENT') && <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => download('/exports/leads?format=xlsx', 'leads.xlsx').catch((e) => toast.error(e.message))}>خروجی همه سرنخ‌ها</Button>}
         </>} />

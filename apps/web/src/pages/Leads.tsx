@@ -76,7 +76,7 @@ export default function Leads() {
 
   return (
     <div className="animate-in">
-      <PageHeader title="سرنخ‌ها و مشتریان" subtitle="همه مشتریان بالقوه و فعال از تمام منابع، در یک فهرست"
+      <PageHeader title="سرنخ‌ها و مشتریان" subtitle="همه مشتریان بالقوه و فعال از تمام منابع، در یک فهرست" hint="اولین قدم: «افزودن سرنخ» یا ایمپورت فایل اکسل."
         actions={<>
           {can('AGENT') && <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => download(`/exports/leads${qs({ ...filters, format: 'xlsx' })}`, 'leads.xlsx').catch((e) => toast.error(e.message))}>خروجی اکسل</Button>}
           {can('AGENT') && <Button variant="secondary" onClick={() => download(`/exports/leads${qs({ ...filters, format: 'csv' })}`, 'leads.csv').catch((e) => toast.error(e.message))}>CSV</Button>}
@@ -186,7 +186,12 @@ export default function Leads() {
             {!isLoading && !items.length && (
               <Empty title={Object.keys(filters).length ? 'نتیجه‌ای با این فیلترها پیدا نشد' : 'هنوز سرنخی ثبت نکرده‌اید'}
                 text={Object.keys(filters).length ? 'فیلترها را تغییر دهید یا پاک کنید.' : 'سرنخ‌ها را دستی ثبت کنید، فایل اکسل وارد کنید یا اینستاگرام را متصل کنید.'}
-                action={!Object.keys(filters).length && can('AGENT') && <div className="flex gap-2"><Button onClick={() => setCreating(true)}>ثبت اولین سرنخ</Button><Button variant="secondary" onClick={() => nav('/imports')}>ورود فایل</Button></div>} />
+                actions={!Object.keys(filters).length && can('AGENT') && <>
+                  <Button onClick={() => setCreating(true)}>ثبت اولین سرنخ</Button>
+                  <Button variant="secondary" onClick={() => nav('/imports')}>ایمپورت فایل</Button>
+                  <Button variant="secondary" onClick={() => nav('/prospecting')}>پیج‌یابی</Button>
+                  <Button variant="ghost" onClick={() => nav('/help')}>راهنما</Button>
+                </>} />
             )}
           </div>
         )}

@@ -23,6 +23,8 @@ test('login, dashboard, create lead, search, import CSV, logout', async ({ page 
   // create a lead through the form
   await page.getByRole('button', { name: 'سرنخ جدید' }).first().click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('نام و نام خانوادگی').fill(`تست ${uniq}`);
+  await dialog.getByRole('button', { name: /فیلدهای بیشتر/ }).click();
   await dialog.getByLabel('نام کسب‌وکار').fill(`فروشگاه تست ${uniq}`);
   await dialog.getByLabel('آیدی اینستاگرام').fill(`@e2e_shop_${uniq}`);
   await dialog.getByLabel('شماره تماس').fill(`0935${uniq}0`);

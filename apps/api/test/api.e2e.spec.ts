@@ -281,3 +281,19 @@ describe('prospecting', () => {
     expect((await request(http).get('/api/org/backup').set(auth(b.token))).body.leads.length).toBe(0);
   });
 });
+
+describe('help centre', () => {
+  it('stores quick-start progress per organisation and the tour flag per user', async () => {
+    const a = await register('help'); const b = await register('help2');
+    expect((await request(http).get('/api/org').set(auth(a.token))).body.onboarding).toBeNull();
+    await request(http).patch('/api/org/onboarding').set(auth(a.token)).send({ steps: ['connect', 'form', 'connect'] }).expect(200);
+    expect((await request(http).get('/api/org').set(auth(a.token))).body.onboarding.steps).toEqual(['connect', 'form']);
+    expect((await request(http).get('/api/org').set(auth(b.token))).body.onboarding).toBeNull();
+    await request(http).patch('/api/org/onboarding').set(auth(a.token)).send({ steps: 'nope' }).expect(400);
+
+    expect((await request(http).get('/api/auth/me').set(auth(a.token))).body.user.tourSeen).toBe(false);
+    await request(http).post('/api/auth/tour-seen').set(auth(a.token)).expect(201);
+    expect((await request(http).get('/api/auth/me').set(auth(a.token))).body.user.tourSeen).toBe(true);
+    expect((await request(http).get('/api/auth/me').set(auth(b.token))).body.user.tourSeen).toBe(false);
+  });
+});

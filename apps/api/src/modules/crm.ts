@@ -32,6 +32,14 @@ export class OrgController {
     return org;
   }
 
+  /** Quick-start progress shown in /help; shared by everyone in the organisation. */
+  @Patch('onboarding')
+  async onboarding(@Ctx() ctx: AuthCtx, @Body() b: unknown) {
+    const d = parse(z.object({ steps: z.array(z.string().trim().min(1).max(40)).max(20) }), b);
+    const org = await this.prisma.organization.update({ where: { id: ctx.orgId }, data: { onboarding: { steps: [...new Set(d.steps)] } } });
+    return { onboarding: org.onboarding };
+  }
+
   @MinRole('ADMIN') @Post('webhook-key/rotate')
   async rotate(@Ctx() ctx: AuthCtx) {
     const org = await this.prisma.organization.update({ where: { id: ctx.orgId }, data: { webhookKey: randomToken(24) } });

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, CardHeader, Confirm, Loading, Modal, PageHeader, Progress, cx } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { api, isDesktop, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faDate, faMoney, faNum, SUB_STATUS } from '../lib/fa';
@@ -42,7 +43,7 @@ export default function Billing() {
 
   return (
     <div className="animate-in space-y-5">
-      <PageHeader title="اشتراک و صورتحساب" subtitle="مدیریت طرح، میزان مصرف و فاکتورها" />
+      <PageHeader title="اشتراک و صورتحساب" subtitle="مدیریت طرح، میزان مصرف و فاکتورها" hint="۱۴ روز اول رایگان است؛ برای ادامه، طرح مناسب را انتخاب کن." actions={<HelpHint topic="billing" />} />
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 bg-navy-900 px-6 py-5 text-white">
           <div className="flex items-center gap-3"><Crown className="size-7 text-gold-400" /><div><p className="text-sm text-navy-300">طرح فعلی</p><p className="text-xl font-extrabold">{s.plan.name}</p></div></div>

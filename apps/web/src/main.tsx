@@ -24,6 +24,7 @@ const Billing = lazy(() => import('./pages/Billing'));
 const Admin = lazy(() => import('./pages/Admin'));
 const PublicForm = lazy(() => import('./pages/PublicForm'));
 const Prospecting = lazy(() => import('./pages/Prospecting'));
+const Help = lazy(() => import('./pages/Help'));
 
 // Pretty form links (/f/slug) → hash route.
 if (location.pathname.startsWith('/f/')) location.replace(`/#${location.pathname}${location.search}`);
@@ -66,6 +67,7 @@ const router = createHashRouter([
       { path: 'settings', element: S(<SettingsPage />) },
       { path: 'billing', element: S(<Billing />) },
       { path: 'admin', element: S(<Admin />) },
+      { path: 'help', element: S(<Help />) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

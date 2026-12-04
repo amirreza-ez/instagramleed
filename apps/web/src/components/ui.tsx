@@ -59,12 +59,13 @@ export function Badge({ tone = 'bg-navy-100 text-navy-700 ring-navy-200', childr
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset whitespace-nowrap', tone, className)}>{children}</span>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, hint, actions }: { title: string; subtitle?: string; hint?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-navy-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-navy-500">{subtitle}</p>}
+        {hint && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-2 py-1 text-xs text-brand-800 ring-1 ring-brand-100"><span aria-hidden>💡</span>{hint}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -76,13 +77,14 @@ export function Loading({ label = 'در حال بارگذاری…' }: { label?:
   return <div className="flex items-center justify-center gap-3 py-16 text-sm text-navy-400"><Spinner />{label}</div>;
 }
 export function Skeleton({ className }: { className?: string }) { return <div className={cx('animate-pulse rounded-lg bg-navy-100', className)} />; }
-export function Empty({ title, text, action, icon }: { title: string; text?: string; action?: ReactNode; icon?: ReactNode }) {
+export function Empty({ title, text, action, actions, icon }: { title: string; text?: string; action?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
       <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-navy-50 text-navy-300">{icon ?? <Inbox className="size-7" />}</div>
       <p className="font-semibold text-navy-800">{title}</p>
       {text && <p className="mt-1 max-w-sm text-sm leading-7 text-navy-400">{text}</p>}
       {action && <div className="mt-5">{action}</div>}
+      {actions && <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{actions}</div>}
     </div>
   );
 }

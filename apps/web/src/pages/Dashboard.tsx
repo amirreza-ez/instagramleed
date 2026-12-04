@@ -35,7 +35,7 @@ export default function Dashboard() {
   if (error) return <ErrorState error={error} retry={refetch} />;
   return (
     <div className="animate-in space-y-6">
-      <PageHeader title={`${greet}، ${me?.user.name.split(' ')[0] ?? ''}`} subtitle="خلاصه وضعیت جذب و فروش شما در یک نگاه"
+      <PageHeader title={`${greet}، ${me?.user.name.split(' ')[0] ?? ''}`} subtitle="خلاصه وضعیت جذب و فروش شما در یک نگاه" hint="اولین قدم: اگر هنوز سرنخ نداری، از «پیج‌یابی» یا «فرم لید» شروع کن."
         actions={can('AGENT') && <>
           <Button variant="secondary" icon={<Upload className="size-4" />} onClick={() => nav('/imports')}>ورود اکسل</Button>
           <Button icon={<Plus className="size-4" />} onClick={() => nav('/leads?new=1')}>سرنخ جدید</Button>

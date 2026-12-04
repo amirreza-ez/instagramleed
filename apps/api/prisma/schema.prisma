@@ -124,6 +124,8 @@ model Organization {
   suspended     Boolean  @default(false)
   /** Safe daily cap for manual Instagram/WhatsApp outreach, editable by the organisation admin. */
   dailyOutreachLimit Int  @default(25)
+  /** Quick-start progress from the help centre: { steps: string[] }. */
+  onboarding    Json?
 
   members       Membership[]
   categories    Category[]
@@ -147,6 +149,8 @@ model User {
   isSuperAdmin Boolean  @default(false)
   active       Boolean  @default(true)
   lastLoginAt  DateTime?
+  /** When the first-run guided tour was completed or skipped. */
+  tourSeenAt   DateTime?
   createdAt    DateTime @default(now())
 
   memberships  Membership[]

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, CardHeader, Confirm, Empty, Loading, PageHeader } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { api, del, isDesktop, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faDateTime, faNum } from '../lib/fa';
@@ -46,7 +47,7 @@ export default function Integrations() {
 
   return (
     <div className="animate-in space-y-5">
-      <PageHeader title="اتصال اینستاگرام و متا" subtitle="اتصال رسمی از طریق OAuth متا؛ رمز عبور اینستاگرام شما هرگز از شما خواسته نمی‌شود." />
+      <PageHeader title="اتصال اینستاگرام و متا" subtitle="اتصال رسمی از طریق OAuth متا؛ رمز عبور اینستاگرام شما هرگز از شما خواسته نمی‌شود." hint="اولین قدم: راهنمای گام‌به‌گام پایین صفحه؛ تا تأیید متا، از پیج‌یابی و فرم لید استفاده کن." actions={<HelpHint topic="meta" />} />
       <div className="grid gap-4 lg:grid-cols-2">
         {[
           { p: 'instagram', icon: <Instagram className="size-6" />, color: 'from-pink-500 via-fuchsia-500 to-amber-400', title: 'Instagram Login', ok: cfg.instagramConfigured, items: ['دریافت کامنت‌های پست‌های شما', 'دریافت دایرکت‌ها و پاسخ در پنجره ۲۴ ساعته', 'پاسخ خصوصی به کامنت‌ها'], env: 'INSTAGRAM_APP_ID / INSTAGRAM_APP_SECRET' },

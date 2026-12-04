@@ -4,7 +4,7 @@ import { api, post, refreshSession, setSession, setUnauthorizedHandler } from '.
 import { ROLE_RANK } from './fa';
 
 export interface Me {
-  user: { id: string; name: string; email: string; isSuperAdmin: boolean };
+  user: { id: string; name: string; email: string; isSuperAdmin: boolean; tourSeen?: boolean };
   role: string;
   organizationId: string;
   organizations: { id: string; name: string; role: string }[];

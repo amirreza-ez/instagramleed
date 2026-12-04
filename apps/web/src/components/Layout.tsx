@@ -1,30 +1,57 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  BarChart3, Bell, Building2, CalendarCheck2, ChevronDown, CreditCard, FileSpreadsheet, LayoutDashboard, LogOut, Megaphone,
-  Menu, Radar, Search, Target, Settings, ShieldCheck, Users, X,
+  BarChart3, Bell, Building2, CalendarCheck2, ChevronDown, ChevronLeft, CreditCard, FileSpreadsheet, HelpCircle, LayoutDashboard, LogOut, Megaphone,
+  Menu, MessageSquareText, Radar, Search, Target, Settings, ShieldCheck, Users, X,
 } from 'lucide-react';
 import { Instagram } from './brand';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { api } from '../lib/api';
+import { api, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faAgo, faNum, ROLE, SUB_STATUS } from '../lib/fa';
 import { Avatar, Badge, cx } from './ui';
+import { Tour } from './Tour';
 
-const NAV: { to: string; label: string; icon: ReactNode; min?: string; superAdmin?: boolean }[] = [
-  { to: '/', label: 'داشبورد', icon: <LayoutDashboard className="size-[18px]" /> },
-  { to: '/leads', label: 'سرنخ‌ها و مشتریان', icon: <Users className="size-[18px]" /> },
-  { to: '/prospecting', label: 'پیج‌یابی و ارتباط', icon: <Target className="size-[18px]" /> },
-  { to: '/discovery', label: 'جذب از اینستاگرام', icon: <Radar className="size-[18px]" /> },
-  { to: '/imports', label: 'ورود و خروج داده', icon: <FileSpreadsheet className="size-[18px]" /> },
-  { to: '/campaigns', label: 'کمپین‌ها', icon: <Megaphone className="size-[18px]" /> },
-  { to: '/tasks', label: 'پیگیری‌ها', icon: <CalendarCheck2 className="size-[18px]" /> },
-  { to: '/reports', label: 'گزارش‌ها', icon: <BarChart3 className="size-[18px]" /> },
-  { to: '/integrations', label: 'اتصال اینستاگرام و متا', icon: <Instagram className="size-[18px]" /> },
-  { to: '/settings', label: 'تنظیمات سازمان', icon: <Settings className="size-[18px]" /> },
-  { to: '/billing', label: 'اشتراک و صورتحساب', icon: <CreditCard className="size-[18px]" /> },
-  { to: '/admin', label: 'مدیریت سامانه', icon: <ShieldCheck className="size-[18px]" />, superAdmin: true },
+type NavItem = { to: string; label: string; icon: ReactNode; min?: string; superAdmin?: boolean; tour?: string; soon?: boolean; deep?: boolean };
+type NavGroup = { title: string; items: NavItem[] };
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: 'کار روزانه',
+    items: [
+      { to: '/', label: 'داشبورد', icon: <LayoutDashboard className="size-[18px]" /> },
+      { to: '/leads', label: 'سرنخ‌ها', icon: <Users className="size-[18px]" />, tour: 'nav-leads' },
+      { to: '/tasks', label: 'پیگیری‌ها', icon: <CalendarCheck2 className="size-[18px]" /> },
+    ],
+  },
+  {
+    title: 'جذب سرنخ',
+    items: [
+      { to: '/prospecting', label: 'پیج‌یابی', icon: <Target className="size-[18px]" />, tour: 'nav-prospecting' },
+      { to: '/settings?tab=api', label: 'فرم لید', icon: <MessageSquareText className="size-[18px]" />, deep: true },
+      { to: '/imports', label: 'ورود داده', icon: <FileSpreadsheet className="size-[18px]" /> },
+      { to: '/campaigns', label: 'کمپین‌ها', icon: <Megaphone className="size-[18px]" /> },
+    ],
+  },
+  {
+    title: 'ارتباط',
+    items: [
+      { to: '/integrations', label: 'اتصال اینستاگرام', icon: <Instagram className="size-[18px]" /> },
+      { to: '/integrations#whatsapp', label: 'واتساپ', icon: <MessageSquareText className="size-[18px]" />, soon: true, deep: true },
+      { to: '/prospecting#templates', label: 'قالب پیام', icon: <MessageSquareText className="size-[18px]" />, deep: true },
+    ],
+  },
+  {
+    title: 'گزارش و تنظیم',
+    items: [
+      { to: '/discovery', label: 'جذب از اینستاگرام', icon: <Radar className="size-[18px]" /> },
+      { to: '/reports', label: 'گزارش‌ها', icon: <BarChart3 className="size-[18px]" /> },
+      { to: '/billing', label: 'صورت‌حساب', icon: <CreditCard className="size-[18px]" /> },
+      { to: '/settings', label: 'تنظیمات', icon: <Settings className="size-[18px]" /> },
+      { to: '/admin', label: 'پنل مدیریت', icon: <ShieldCheck className="size-[18px]" />, superAdmin: true },
+    ],
+  },
 ];
 
 function useDueReminders() {
@@ -51,11 +78,27 @@ export default function Layout() {
   const [menu, setMenu] = useState(false);
   const [bell, setBell] = useState(false);
   const [q, setQ] = useState('');
+  const [tourOpen, setTourOpen] = useState(false);
+  const [sp, setSp] = useSearchParams();
+  const [bottomOpen, setBottomOpen] = useState(() => localStorage.getItem('nav-bottom-open') === '1');
   const due = useDueReminders();
   const { data: sub } = useQuery({ queryKey: ['subscription'], queryFn: () => api('/billing/subscription'), staleTime: 300_000 });
   const org = me?.organizations.find((o) => o.id === me.organizationId);
 
   useEffect(() => { if ('Notification' in window && Notification.permission === 'default' && !window.desktop) Notification.requestPermission().catch(() => undefined); }, []);
+
+  // First-run tour: shown once per user, replayable from /help via ?tour=1.
+  useEffect(() => {
+    if (!me) return;
+    if (sp.get('tour') === '1') { setTourOpen(true); sp.delete('tour'); setSp(sp, { replace: true }); }
+    else if (me.user.tourSeen === false) setTourOpen(true);
+  }, [me, sp, setSp]);
+
+  const finishTour = () => {
+    setTourOpen(false);
+    post('/auth/tour-seen').catch(() => undefined);
+    toast.success('تور را هر وقت خواستی از «راهنما» دوباره ببین.');
+  };
 
   const status = sub?.subscription?.effectiveStatus;
   const trialDays = sub?.subscription?.trialEndsAt ? Math.ceil((new Date(sub.subscription.trialEndsAt).getTime() - Date.now()) / 864e5) : null;
@@ -77,14 +120,44 @@ export default function Layout() {
           </select>
         ) : <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm font-semibold text-white"><Building2 className="size-3.5 text-gold-400" />{org?.name}</p>}
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {NAV.filter((n) => !n.superAdmin || me?.user.isSuperAdmin).map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)}
-            className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition',
-              isActive ? 'bg-brand-600 font-semibold text-white shadow-lg shadow-brand-900/40' : 'text-navy-200 hover:bg-navy-800 hover:text-white')}>
-            {n.icon}{n.label}
-          </NavLink>
-        ))}
+      <NavLink to="/help" data-tour="nav-help" onClick={() => setOpen(false)}
+        className={({ isActive }) => cx('mx-3 mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition',
+          isActive ? 'bg-brand-600 font-semibold text-white shadow-lg shadow-brand-900/40' : 'bg-navy-800/60 text-navy-100 hover:bg-navy-800 hover:text-white')}>
+        <HelpCircle className="size-[18px]" />راهنما و شروع سریع
+      </NavLink>
+      <nav className="flex-1 space-y-3 overflow-y-auto px-3 pb-2">
+        {NAV_GROUPS.map((g) => {
+          const items = g.items.filter((n) => !n.superAdmin || me?.user.isSuperAdmin);
+          const collapsible = g.title === 'گزارش و تنظیم';
+          const show = !collapsible || bottomOpen;
+          return (
+            <div key={g.title}>
+              {collapsible ? (
+                <button onClick={() => { const v = !bottomOpen; setBottomOpen(v); localStorage.setItem('nav-bottom-open', v ? '1' : '0'); }}
+                  aria-expanded={bottomOpen} className="flex w-full items-center justify-between px-3 pb-1 pt-1 text-[10.5px] font-semibold uppercase tracking-wide text-navy-400 hover:text-navy-200">
+                  {g.title}<ChevronDown className={cx('size-3.5 transition', bottomOpen && 'rotate-180')} />
+                </button>
+              ) : (
+                <p className="px-3 pb-1 pt-1 text-[10.5px] font-semibold uppercase tracking-wide text-navy-400">{g.title}</p>
+              )}
+              {show && items.map((n) => (n.deep ? (
+                <NavLink key={n.label} to={n.to} onClick={() => setOpen(false)} data-tour={n.tour}
+                  className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition',
+                    isActive && !n.soon ? 'text-white' : 'text-navy-300 hover:bg-navy-800 hover:text-white')}>
+                  {n.icon}{n.label}
+                  {n.soon && <span className="mr-auto rounded-full bg-navy-700 px-1.5 py-0.5 text-[9.5px] text-navy-200">به‌زودی</span>}
+                  {!n.soon && <ChevronLeft className="mr-auto size-3.5 text-navy-500" />}
+                </NavLink>
+              ) : (
+                <NavLink key={n.to} to={n.to} end={n.to === '/'} onClick={() => setOpen(false)} data-tour={n.tour}
+                  className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition',
+                    isActive ? 'bg-brand-600 font-semibold text-white shadow-lg shadow-brand-900/40' : 'text-navy-200 hover:bg-navy-800 hover:text-white')}>
+                  {n.icon}{n.label}
+                </NavLink>
+              )))}
+            </div>
+          );
+        })}
       </nav>
       {status && (
         <NavLink to="/billing" className="m-3 rounded-xl bg-gradient-to-l from-navy-800 to-navy-700 p-3 text-xs ring-1 ring-navy-600">
@@ -112,7 +185,7 @@ export default function Layout() {
           <button className="rounded-lg p-2 text-navy-600 hover:bg-navy-50 lg:hidden" aria-label="منو" onClick={() => setOpen(true)}><Menu className="size-5" /></button>
           <form className="relative max-w-md flex-1" onSubmit={(e) => { e.preventDefault(); nav(`/leads?q=${encodeURIComponent(q)}`); }}>
             <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-navy-300" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی نام، کسب‌وکار، شماره یا آیدی اینستاگرام…" aria-label="جستجوی سرنخ"
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جستجوی نام، کسب‌وکار، شماره یا آیدی اینستاگرام…" aria-label="جستجوی سرنخ" data-tour="search"
               className="h-10 w-full rounded-xl bg-navy-50 pr-9 pl-3 text-sm outline-none ring-1 ring-transparent focus:bg-white focus:ring-brand-500" />
           </form>
           <div className="mr-auto flex items-center gap-1">
@@ -158,6 +231,7 @@ export default function Layout() {
         )}
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 lg:px-8 lg:py-8"><Outlet /></main>
       </div>
+      {tourOpen && <Tour onDone={finishTour} />}
     </div>
   );
 }

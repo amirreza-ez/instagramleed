@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { BarChart3, Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { toast } from 'sonner';
-import { Badge, Button, Card, Confirm, Empty, ErrorState, Field, Input, JalaliDateInput, Loading, Modal, PageHeader, Select, Textarea } from '../components/ui';
+import { Badge, Button, Card, Confirm, Empty, ErrorState, Field, Input, JalaliDateInput, Loading, Modal, PageHeader, Select, Textarea, cx } from '../components/ui';
 import { api, del, patch, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { CAMPAIGN_STATUS, CHANNEL, faDate, faDay, faMoney, faNum, faPct, SOURCE } from '../lib/fa';
@@ -13,6 +14,8 @@ import { ChartTip } from './Dashboard';
 function CampaignForm({ open, onClose, c }: { open: boolean; onClose: () => void; c?: any }) {
   const qc = useQueryClient();
   const [f, setF] = useState<any>({});
+  const [advanced, setAdvanced] = useState(() => localStorage.getItem('campaign-form-advanced') === '1');
+  const toggleAdvanced = () => { const v = !advanced; setAdvanced(v); localStorage.setItem('campaign-form-advanced', v ? '1' : '0'); };
   useEffect(() => { if (open) setF(c ? { ...c, budget: c.budget ?? '' } : { name: '', description: '', channel: 'INSTAGRAM_ADS', status: 'ACTIVE', budget: '', startDate: new Date().toISOString(), endDate: null, utmCampaign: '', metaCampaignId: '' }); }, [open, c]);
   const m = useMutation({
     mutationFn: () => {
@@ -29,10 +32,19 @@ function CampaignForm({ open, onClose, c }: { open: boolean; onClose: () => void
         <Field label="کانال"><Select value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}>{Object.entries(CHANNEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
         <Field label="وضعیت"><Select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(CAMPAIGN_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
         <Field label="بودجه (تومان)"><Input className="ltr" inputMode="numeric" value={f.budget ?? ''} onChange={(e) => setF({ ...f, budget: e.target.value })} /></Field>
-        <Field label="شناسه کمپین در متا (اختیاری)" hint="برای انتساب خودکار سرنخ‌های Lead Ads"><Input className="ltr" value={f.metaCampaignId ?? ''} onChange={(e) => setF({ ...f, metaCampaignId: e.target.value })} /></Field>
         <Field label="تاریخ شروع"><JalaliDateInput value={f.startDate} onChange={(v) => setF({ ...f, startDate: v })} /></Field>
-        <Field label="تاریخ پایان"><JalaliDateInput value={f.endDate} onChange={(v) => setF({ ...f, endDate: v })} /></Field>
-        <Field label="توضیحات" className="sm:col-span-2"><Textarea value={f.description ?? ''} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+
+        <button type="button" onClick={toggleAdvanced} aria-expanded={advanced}
+          className="flex items-center gap-2 rounded-xl bg-navy-50 px-3 py-2 text-sm font-medium text-navy-600 transition hover:bg-navy-100 sm:col-span-2">
+          <SlidersHorizontal className="size-4" />فیلدهای بیشتر {advanced ? '(بستن)' : '(اختیاری)'}
+          <ChevronDown className={cx('mr-auto size-4 transition', advanced && 'rotate-180')} />
+        </button>
+
+        {advanced && <>
+          <Field label="شناسه کمپین در متا (اختیاری)" hint="برای انتساب خودکار سرنخ‌های Lead Ads"><Input className="ltr" value={f.metaCampaignId ?? ''} onChange={(e) => setF({ ...f, metaCampaignId: e.target.value })} /></Field>
+          <Field label="تاریخ پایان"><JalaliDateInput value={f.endDate} onChange={(v) => setF({ ...f, endDate: v })} /></Field>
+          <Field label="توضیحات" className="sm:col-span-2"><Textarea value={f.description ?? ''} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        </>}
       </div>
     </Modal>
   );
@@ -75,7 +87,7 @@ export default function Campaigns() {
   if (error) return <ErrorState error={error} retry={refetch} />;
   return (
     <div className="animate-in">
-      <PageHeader title="کمپین‌ها" subtitle="عملکرد هر کمپین: سرنخ، نرخ تبدیل و هزینه هر سرنخ"
+      <PageHeader title="کمپین‌ها" subtitle="عملکرد هر کمپین: سرنخ، نرخ تبدیل و هزینه هر سرنخ" hint="اولین قدم: یک کمپین بساز تا بدانی سرنخ‌ها از کجا آمده‌اند."
         actions={can('MANAGER') && <Button icon={<Plus className="size-4" />} onClick={() => setForm({ open: true })}>کمپین جدید</Button>} />
       {isLoading ? <Loading /> : !data?.length ? (
         <Card><Empty icon={<Megaphone className="size-7" />} title="هنوز کمپینی نساخته‌اید" text="کمپین‌ها را بسازید تا بدانید هر تبلیغ یا فعالیت چند مشتری آورده است." action={can('MANAGER') && <Button onClick={() => setForm({ open: true })}>ساخت کمپین</Button>} /></Card>

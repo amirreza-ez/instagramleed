@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Instagram } from '../components/brand';
 import { Badge, Button, Card, CardHeader, Empty, Field, Input, Modal, PageHeader, Progress, Select, StatCard, Tabs, Textarea } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { api, del, patch, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faNum } from '../lib/fa';
@@ -36,7 +37,7 @@ export default function Prospecting() {
   }, [sp]); // eslint-disable-line
   return (
     <div className="animate-in space-y-5">
-      <PageHeader title="پیج‌یابی و ارتباط" subtitle="پیج‌های هدف را پیدا کنید، به صف ارتباط اضافه کنید و هر روز با پیام آماده به آن‌ها پیام بدهید" />
+      <PageHeader title="پیج‌یابی و ارتباط" subtitle="پیج‌های هدف را پیدا کنید، به صف ارتباط اضافه کنید و هر روز با پیام آماده به آن‌ها پیام بدهید" hint="اولین قدم: آیدی پیج‌ها را در کادر بالا پیست کن و «افزودن به صف» را بزن." actions={<HelpHint topic="prospecting" />} />
       <Tabs value={tab} onChange={setTab} items={[{ value: 'queue', label: 'صف ارتباط امروز' }, { value: 'find', label: 'پیدا کردن پیج‌ها' }, { value: 'templates', label: 'پیام‌های آماده' }]} />
       {tab === 'queue' && <Queue onFind={() => setTab('find')} />}
       {tab === 'find' && <Find onDone={() => setTab('queue')} />}

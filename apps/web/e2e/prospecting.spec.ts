@@ -6,7 +6,7 @@ test('add target pages, open queue, mark outreach sent', async ({ page, context 
   await page.getByLabel('ایمیل').fill(process.env.E2E_EMAIL ?? 'admin@eazazi.ir');
   await page.getByLabel('رمز عبور').fill(process.env.E2E_PASSWORD ?? 'Eazazi@12345');
   await page.getByRole('button', { name: 'ورود', exact: true }).click();
-  await page.getByRole('link', { name: 'پیج‌یابی و ارتباط' }).click();
+  await page.getByRole('link', { name: 'پیج‌یابی', exact: true }).click();
   await page.getByRole('button', { name: 'پیدا کردن پیج‌ها' }).first().click();
   await page.getByLabel('لیست پیج‌ها').fill(`https://instagram.com/e2e_a_${uniq}\n@e2e_b_${uniq}`);
   await page.getByRole('button', { name: /افزودن .*به صف/ }).click();
