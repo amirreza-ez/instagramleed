@@ -17,7 +17,7 @@ function OrgProfile() {
   const { data } = useQuery({ queryKey: ['org'], queryFn: () => api('/org') });
   const [f, setF] = useState<any>(null);
   useEffect(() => { if (data) setF(data); }, [data]);
-  const m = useMutation({ mutationFn: () => patch('/org', { name: f.name, businessType: f.businessType, phone: f.phone, city: f.city, website: f.website, instagram: f.instagram }), onSuccess: () => { toast.success('ذخیره شد'); qc.invalidateQueries({ queryKey: ['org'] }); }, onError: (e: Error) => toast.error(e.message) });
+  const m = useMutation({ mutationFn: () => patch('/org', { name: f.name, businessType: f.businessType, phone: f.phone, city: f.city, website: f.website, instagram: f.instagram, dailyOutreachLimit: Number(f.dailyOutreachLimit) || 25 }), onSuccess: () => { toast.success('ذخیره شد'); qc.invalidateQueries({ queryKey: ['org'] }); qc.invalidateQueries({ queryKey: ['prospect-queue'] }); }, onError: (e: Error) => toast.error(e.message) });
   if (!f) return <Loading />;
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return (
@@ -30,6 +30,7 @@ function OrgProfile() {
         <Field label="شهر"><Input value={f.city ?? ''} onChange={set('city')} disabled={!can('ADMIN')} /></Field>
         <Field label="وب‌سایت"><Input className="ltr" value={f.website ?? ''} onChange={set('website')} disabled={!can('ADMIN')} /></Field>
         <Field label="اینستاگرام"><Input className="ltr" value={f.instagram ?? ''} onChange={set('instagram')} disabled={!can('ADMIN')} /></Field>
+        <Field label="سقف پیام روزانه در پیج‌یابی" hint="حداکثر پیام دستی در اینستاگرام/واتساپ در هر روز برای هر کاربر (پیشنهاد: ۲۰ تا ۳۰)"><Input className="ltr" type="number" min={1} max={200} value={f.dailyOutreachLimit ?? 25} onChange={set('dailyOutreachLimit')} disabled={!can('ADMIN')} /></Field>
       </div>
       {can('ADMIN') && <div className="border-t border-navy-100 px-5 py-3"><Button loading={m.isPending} onClick={() => m.mutate()}>ذخیره</Button></div>}
     </Card>

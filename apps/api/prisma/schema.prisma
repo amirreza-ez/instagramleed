@@ -122,6 +122,8 @@ model Organization {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   suspended     Boolean  @default(false)
+  /** Safe daily cap for manual Instagram/WhatsApp outreach, editable by the organisation admin. */
+  dailyOutreachLimit Int  @default(25)
 
   members       Membership[]
   categories    Category[]

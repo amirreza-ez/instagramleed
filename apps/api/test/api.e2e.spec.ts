@@ -262,6 +262,10 @@ describe('prospecting', () => {
     expect((await request(http).post('/api/prospects/bulk').set(auth(a.token)).send({ text: '@shop_two' })).body.existing).toBe(1);
     const q = await request(http).get('/api/prospects/queue').set(auth(a.token)).expect(200);
     expect(q.body.items.length).toBe(2); expect(q.body.sentToday).toBe(0);
+    expect(q.body.dailyLimit).toBe(25);
+    await request(http).patch('/api/org').set(auth(a.token)).send({ dailyOutreachLimit: 7 }).expect(200);
+    expect((await request(http).get('/api/prospects/queue').set(auth(a.token))).body.dailyLimit).toBe(7);
+    await request(http).patch('/api/org').set(auth(a.token)).send({ dailyOutreachLimit: 500 }).expect(400);
     const id = q.body.items[0].id;
     await request(http).post(`/api/prospects/${id}/sent`).set(auth(b.token)).send({}).expect(404);
     await request(http).post(`/api/prospects/${id}/sent`).set(auth(a.token)).send({ templateTitle: 'معرفی' }).expect(201);

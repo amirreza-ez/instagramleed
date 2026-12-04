@@ -25,7 +25,7 @@ export class OrgController {
 
   @MinRole('ADMIN') @Patch()
   async update(@Ctx() ctx: AuthCtx, @Body() b: unknown) {
-    const d = parse(z.object({ name: s(120).min(2).optional(), businessType: s(120).optional().nullable(), phone: s(40).optional().nullable(), city: s(80).optional().nullable(), website: s(200).optional().nullable(), instagram: s(100).optional().nullable() }), b);
+    const d = parse(z.object({ name: s(120).min(2).optional(), businessType: s(120).optional().nullable(), phone: s(40).optional().nullable(), city: s(80).optional().nullable(), website: s(200).optional().nullable(), instagram: s(100).optional().nullable(), dailyOutreachLimit: z.number().int().min(1).max(200).optional() }), b);
     const org = await this.prisma.organization.update({ where: { id: ctx.orgId }, data: d });
     await this.audit.log(ctx, 'org.update', 'organization', ctx.orgId, d);
     return org;

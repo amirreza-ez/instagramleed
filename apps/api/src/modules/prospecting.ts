@@ -28,8 +28,6 @@ export const DEFAULT_TEMPLATES = [
   { title: 'پیگیری دوم', body: 'سلام دوباره {نام} عزیز\nفرصت کردید قیمت‌ها رو ببینید؟ برای اولین سفارش همکاری، تخفیف ویژه و ارسال سریع داریم. 🚚' },
 ];
 
-const DAILY_SAFE_LIMIT = 25;
-
 @ApiTags('prospecting')
 @Controller()
 export class ProspectingController {
@@ -63,12 +61,13 @@ export class ProspectingController {
     const limit = Math.min(Math.max(Number(limitQ) || 20, 1), 100);
     const where = { organizationId: ctx.orgId, status: 'NEW' as const, normUsername: { not: null }, isDuplicate: false, OR: [{ assigneeId: ctx.userId }, { assigneeId: null }] };
     const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-    const [items, remaining, sentToday] = await Promise.all([
+    const [items, remaining, sentToday, org] = await Promise.all([
       this.prisma.lead.findMany({ where, orderBy: [{ priority: 'desc' }, { score: 'desc' }, { createdAt: 'asc' }], take: limit, include: { category: { select: { name: true, color: true } } } }),
       this.prisma.lead.count({ where }),
       this.prisma.activity.count({ where: { organizationId: ctx.orgId, userId: ctx.userId, type: 'MESSAGE', createdAt: { gte: startOfDay }, meta: { path: ['outreach'], equals: true } } }),
+      this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.orgId }, select: { dailyOutreachLimit: true } }),
     ]);
-    return { items, remaining, sentToday, dailyLimit: DAILY_SAFE_LIMIT };
+    return { items, remaining, sentToday, dailyLimit: org.dailyOutreachLimit };
   }
 
   @MinRole('AGENT') @Post('prospects/:id/sent')
