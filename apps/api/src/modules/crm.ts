@@ -1,6 +1,7 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Module, NotFoundException, Param, Patch, Post, Query,
+  BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Module, NotFoundException, Param, Patch, Post, Query, Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { CampaignChannel, CampaignStatus, Priority, Role, TaskStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -115,6 +116,31 @@ export class OrgController {
     const r = await this.prisma.category.deleteMany({ where: { id, organizationId: ctx.orgId } });
     if (!r.count) throw new NotFoundException('دسته‌بندی یافت نشد');
     return { ok: true };
+  }
+
+  /** Full JSON snapshot of the organisation for off-site safekeeping. Integration secrets are never included. */
+  @MinRole('ADMIN') @Get('backup')
+  async backup(@Ctx() ctx: AuthCtx, @Res() res: Response) {
+    const orgId = ctx.orgId;
+    const [organization, memberships, categories, campaigns, leads, tasks, segments, templates, invoices, integrations, activities] = await Promise.all([
+      this.prisma.organization.findUniqueOrThrow({ where: { id: orgId } }),
+      this.prisma.membership.findMany({ where: { organizationId: orgId }, include: { user: { select: { name: true, email: true } } } }),
+      this.prisma.category.findMany({ where: { organizationId: orgId } }),
+      this.prisma.campaign.findMany({ where: { organizationId: orgId } }),
+      this.prisma.lead.findMany({ where: { organizationId: orgId } }),
+      this.prisma.task.findMany({ where: { organizationId: orgId } }),
+      this.prisma.segment.findMany({ where: { organizationId: orgId } }),
+      this.prisma.messageTemplate.findMany({ where: { organizationId: orgId } }),
+      this.prisma.invoice.findMany({ where: { organizationId: orgId } }),
+      this.prisma.integration.findMany({ where: { organizationId: orgId }, select: { id: true, provider: true, externalId: true, name: true, igUserId: true, tokenExpiresAt: true, scopes: true, status: true, lastSyncAt: true, createdAt: true } }),
+      this.prisma.activity.findMany({ where: { organizationId: orgId }, orderBy: { createdAt: 'desc' }, take: 20_000 }),
+    ]);
+    const subscription = await this.prisma.subscription.findUnique({ where: { organizationId: orgId } });
+    const payload = { format: 'eazazi-backup/1', exportedAt: new Date().toISOString(), organization, subscription, memberships, categories, campaigns, leads, tasks, segments, templates, invoices, integrations, activities };
+    await this.audit.log(ctx, 'org.backup', 'organization', orgId, { leads: leads.length, activities: activities.length });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="backup-${organization.slug}-${new Date().toISOString().slice(0, 10)}.json"`);
+    res.send(JSON.stringify(payload));
   }
 
   @MinRole('ADMIN') @Get('audit')

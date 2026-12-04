@@ -274,5 +274,10 @@ describe('prospecting', () => {
     expect((await request(http).get(`/api/leads/${id}`).set(auth(a.token))).body.status).toBe('CONTACTED');
     const t = await request(http).get('/api/templates').set(auth(a.token)).expect(200);
     expect(t.body.length).toBe(3);
+    const backup = await request(http).get('/api/org/backup').set(auth(a.token)).expect(200);
+    expect(backup.body.format).toBe('eazazi-backup/1');
+    expect(backup.body.leads.length).toBe(2);
+    expect(JSON.stringify(backup.body)).not.toContain('accessTokenEnc');
+    expect((await request(http).get('/api/org/backup').set(auth(b.token))).body.leads.length).toBe(0);
   });
 });

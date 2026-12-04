@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Avatar, Badge, Button, Card, CardHeader, Confirm, Field, Input, Loading, Modal, Pagination, Select, Tabs } from '../components/ui';
-import { api, apiBase, del, patch, post } from '../lib/api';
+import { api, apiBase, del, download, patch, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faAgo, faDateTime, faNum, ROLE, ROLE_RANK } from '../lib/fa';
 import { useCategories, useMembers } from '../lib/hooks';
@@ -32,7 +32,10 @@ function OrgProfile() {
         <Field label="اینستاگرام"><Input className="ltr" value={f.instagram ?? ''} onChange={set('instagram')} disabled={!can('ADMIN')} /></Field>
         <Field label="سقف پیام روزانه در پیج‌یابی" hint="حداکثر پیام دستی در اینستاگرام/واتساپ در هر روز برای هر کاربر (پیشنهاد: ۲۰ تا ۳۰)"><Input className="ltr" type="number" min={1} max={200} value={f.dailyOutreachLimit ?? 25} onChange={set('dailyOutreachLimit')} disabled={!can('ADMIN')} /></Field>
       </div>
-      {can('ADMIN') && <div className="border-t border-navy-100 px-5 py-3"><Button loading={m.isPending} onClick={() => m.mutate()}>ذخیره</Button></div>}
+      {can('ADMIN') && <div className="flex items-center justify-between gap-3 border-t border-navy-100 px-5 py-3">
+        <Button loading={m.isPending} onClick={() => m.mutate()}>ذخیره</Button>
+        <Button variant="secondary" onClick={() => download('/org/backup', 'backup.json').then(() => toast.success('پشتیبان دانلود شد')).catch((e: Error) => toast.error(e.message))}>دانلود پشتیبان کامل (JSON)</Button>
+      </div>}
     </Card>
   );
 }
