@@ -4,8 +4,10 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Direct (non-pooled) connection used only by prisma migrate; falls back to DATABASE_URL when unset.
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -139,6 +141,93 @@ model Organization {
   invoices      Invoice[]
   activities    Activity[]
   templates     MessageTemplate[]
+  aiUsage       AiUsage[]
+  whatsapp      WhatsappAccount?
+  waMessages    WhatsappMessage[]
+  optOuts       OptOut[]
+}
+
+/** One AI call: tier, tokens, estimated cost, latency and outcome (drives the usage panel). */
+model AiUsage {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  task           String
+  model          String
+  tier           String
+  inputTokens    Int      @default(0)
+  outputTokens   Int      @default(0)
+  costUsd        Float    @default(0)
+  latencyMs      Int      @default(0)
+  ok             Boolean  @default(true)
+  error          String?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+/** Prompt-hash cache so the same input never costs twice. */
+model AiCache {
+  hash      String   @id
+  task      String
+  response  String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/** WhatsApp Business Cloud API account of an organisation (token encrypted at rest). */
+model WhatsappAccount {
+  id             String            @id @default(cuid())
+  organizationId String            @unique
+  phoneNumberId  String
+  wabaId         String?
+  displayPhone   String?
+  tokenEnc       String
+  verifyToken    String
+  status         IntegrationStatus @default(CONNECTED)
+  lastError      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+/** One inbound or outbound WhatsApp message; delivery status is updated by the webhook. */
+model WhatsappMessage {
+  id             String       @id @default(cuid())
+  organizationId String
+  leadId         String?
+  direction      String       // OUT | IN
+  waMessageId    String?      @unique
+  phone          String       // normalised, no leading zero
+  kind           String       @default("text") // text | template
+  templateName   String?
+  body           String
+  status         String       @default("QUEUED") // QUEUED | SENT | DELIVERED | READ | FAILED | RECEIVED
+  error          String?
+  userId         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead           Lead?        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([leadId, createdAt])
+  @@index([organizationId, phone])
+}
+
+/** Numbers that asked to stop receiving messages ("لغو"/"stop"). */
+model OptOut {
+  id             String       @id @default(cuid())
+  organizationId String
+  phone          String
+  reason         String?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, phone])
 }
 
 model User {
@@ -234,6 +323,7 @@ model Lead {
   campaign           Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   activities         Activity[]
   tasks              Task[]
+  waMessages         WhatsappMessage[]
 
   @@index([organizationId, createdAt])
   @@index([organizationId, status])

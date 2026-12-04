@@ -13,5 +13,10 @@ export function ensureEnv() {
     console.log('[env] created .env with generated secrets');
   }
   process.loadEnvFile(file);
+  // prisma migrate needs a direct (non-pooled) connection; fall back to DATABASE_URL when it is not set.
+  if (!process.env.DIRECT_URL) {
+    process.env.DIRECT_URL = process.env.DATABASE_URL;
+    fs.appendFileSync(file, `\nDIRECT_URL=${process.env.DATABASE_URL}\n`);
+  }
   return process.env;
 }

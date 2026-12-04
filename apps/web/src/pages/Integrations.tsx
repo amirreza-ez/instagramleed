@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, CardHeader, Confirm, Empty, Loading, PageHeader } from '../components/ui';
 import { HelpHint } from '../components/HelpHint';
+import { WhatsappCard, WhatsappOptOuts } from '../components/Whatsapp';
 import { api, del, isDesktop, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { faDateTime, faNum } from '../lib/fa';
@@ -64,6 +65,8 @@ export default function Integrations() {
         ))}
       </div>
 
+      <WhatsappCard />
+
       <Card>
         <CardHeader title="حساب‌های متصل" />
         {list.length ? (
@@ -102,6 +105,8 @@ export default function Integrations() {
           </div>
         </Card>
       )}
+
+      <WhatsappOptOuts />
 
       <Card>
         <CardHeader title="لاگ اتصال‌ها" />

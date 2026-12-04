@@ -13,8 +13,26 @@ export class HealthController {
   @Public() @Get()
   async health() {
     const t = Date.now();
-    await this.prisma.$queryRaw`select 1`;
-    return { status: 'ok', db: 'ok', dbLatencyMs: Date.now() - t, uptimeSec: Math.round((Date.now() - started) / 1000), version: process.env.npm_package_version ?? '1.0.0' };
+    let db = 'ok';
+    let migration: string | null = null;
+    try {
+      await this.prisma.$queryRaw`select 1`;
+      const rows = await this.prisma.$queryRaw<{ migration_name: string }[]>`select migration_name from _prisma_migrations where finished_at is not null order by finished_at desc limit 1`;
+      migration = rows[0]?.migration_name ?? null;
+    } catch { db = 'error'; }
+    const [integrations, whatsapp] = await Promise.all([
+      this.prisma.integration.count({ where: { status: 'CONNECTED' } }).catch(() => 0),
+      this.prisma.whatsappAccount.count({ where: { status: 'CONNECTED' } }).catch(() => 0),
+    ]);
+    return {
+      status: db === 'ok' ? 'ok' : 'degraded',
+      db, dbLatencyMs: Date.now() - t,
+      migration, uptimeSec: Math.round((Date.now() - started) / 1000),
+      version: process.env.npm_package_version ?? '1.0.0',
+      commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+      integrations: { metaConnected: integrations, whatsappConnected: whatsapp },
+      ai: { enabled: process.env.AI_ENABLED !== 'false' && !!process.env.NOQTE_API_KEY },
+    };
   }
 }
 

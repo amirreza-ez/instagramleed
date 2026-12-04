@@ -1,3 +1,4 @@
+import { AiUsagePanel } from '../components/AiPanel';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, AlertTriangle, Building2, CreditCard, Database, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ export default function Admin() {
   if (!me?.user.isSuperAdmin) return <Navigate to="/" replace />;
   return (
     <div className="animate-in space-y-5">
+      <AiUsagePanel />
       <PageHeader title="مدیریت سامانه" subtitle="سازمان‌ها، اشتراک‌ها، فاکتورها و سلامت سیستم (فقط مدیر سامانه)" />
       <Tabs value={tab} onChange={setTab} items={[{ value: 'overview', label: 'نمای کلی' }, { value: 'orgs', label: 'سازمان‌ها' }, { value: 'invoices', label: 'فاکتورها' }, { value: 'plans', label: 'طرح‌ها' }]} />
       {tab === 'overview' && <Overview />}

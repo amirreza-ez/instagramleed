@@ -10,6 +10,8 @@ import { useAuth } from '../lib/auth';
 import { ACTIVITY, faAgo, faDateTime, faDigits, faNum, PRIORITY, SOURCE, STATUS } from '../lib/fa';
 import { useMembers } from '../lib/hooks';
 import { LeadForm } from './LeadForm';
+import { WhatsappThread } from '../components/Whatsapp';
+import { AiPanel } from '../components/AiPanel';
 import { waLink } from './Prospecting';
 
 export function TaskModal({ open, onClose, leadId, task }: { open: boolean; onClose: () => void; leadId?: string; task?: any }) {
@@ -162,6 +164,8 @@ export default function LeadDetail() {
         </div>
 
         <div className="space-y-5">
+          <WhatsappThread leadId={l.id} phone={l.phone} />
+          {can('AGENT') && <AiPanel lead={l} />}
           <Card>
             <CardHeader title="پیگیری‌ها" action={can('AGENT') && <Button size="sm" variant="secondary" onClick={() => setTaskOpen(true)}>افزودن</Button>} />
             {l.tasks.length ? (

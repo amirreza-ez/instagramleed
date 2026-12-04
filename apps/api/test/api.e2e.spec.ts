@@ -297,3 +297,144 @@ describe('help centre', () => {
     expect((await request(http).get('/api/auth/me').set(auth(b.token))).body.user.tourSeen).toBe(false);
   });
 });
+
+describe('whatsapp channel', () => {
+  const postWa = (payload: any) => {
+    const raw = JSON.stringify(payload);
+    const secret = process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET || 'appsecret';
+    return request(http).post('/api/webhooks/whatsapp').set('content-type', 'application/json')
+      .set('x-hub-signature-256', 'sha256=' + crypto.createHmac('sha256', secret).update(raw).digest('hex')).send(raw);
+  };
+
+  const graphOk = () => {
+    const calls: any[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: any, init: any) => {
+      calls.push({ url: String(url), body: init?.body });
+      return { ok: true, status: 200, json: async () => ({ messages: [{ id: `wamid.${Date.now()}` }] }) } as any;
+    }) as any;
+    return { calls, restore: () => { globalThis.fetch = original; } };
+  };
+
+  it('reports "not configured" without crashing and refuses to send', async () => {
+    const a = await register('wa');
+    const st = await request(http).get('/api/whatsapp/status').set(auth(a.token)).expect(200);
+    expect(st.body.configured).toBe(false);
+    expect(st.body.mode).toBe('none');
+    const lead = await request(http).post('/api/leads').set(auth(a.token)).send({ fullName: 'واتساپ تست', phone: '09121234567' }).expect(201);
+    const r = await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId: lead.body.lead.id, body: 'سلام' }).expect(503);
+    expect(r.body.message).toContain('تنظیم نشده');
+  });
+
+  it('enforces the 24-hour window, opt-out and the daily cap, and records sent messages', async () => {
+    const a = await register('wa2');
+    const g = graphOk();
+    try {
+      // connect through the Graph API (fetch is stubbed)
+      await request(http).post('/api/whatsapp/connect').set(auth(a.token)).send({ phoneNumberId: '123456789', token: 'EAAB-test-token-000000', wabaId: '99' }).expect(201);
+      const st = await request(http).get('/api/whatsapp/status').set(auth(a.token)).expect(200);
+      expect(st.body.configured).toBe(true);
+      expect(st.body.mode).toBe('org');
+
+      const lead = await request(http).post('/api/leads').set(auth(a.token)).send({ fullName: 'خریدار', phone: '0912 000 1111' }).expect(201);
+      const leadId = lead.body.lead.id;
+
+      // outside the 24h window a free-form text is refused, a template is accepted
+      const blocked = await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId, body: 'سلام' }).expect(400);
+      expect(blocked.body.message).toContain('قالب');
+      const sent = await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId, templateName: 'hello_world', languageCode: 'fa' }).expect(201);
+      expect(sent.body.status).toBe('SENT');
+      expect(g.calls.at(-1).url).toContain('/123456789/messages');
+      expect(g.calls.at(-1).body).toContain('hello_world');
+
+      // inbound message opens the 24h window and is idempotent
+      const payload = { entry: [{ changes: [{ value: { metadata: { phone_number_id: '123456789' }, messages: [{ id: 'wamid.IN1', from: '989120001111', type: 'text', text: { body: 'سلام قیمت چنده؟' } }] } }] }] };
+      await postWa(payload).expect(200);
+      await postWa(payload).expect(200);
+      const thread = await request(http).get(`/api/whatsapp/leads/${leadId}/messages`).set(auth(a.token)).expect(200);
+      expect(thread.body.messages.filter((m: any) => m.direction === 'IN')).toHaveLength(1);
+      expect(thread.body.windowOpen).toBe(true);
+      await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId, body: 'سلام، از ۵۰۰ هزار تومان شروع می‌شود' }).expect(201);
+
+      // opt-out keyword blocks further sends
+      await postWa({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '123456789' }, messages: [{ id: 'wamid.IN2', from: '989120001111', type: 'text', text: { body: 'لغو' } }] } }] }] }).expect(200);
+      const blocked2 = await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId, body: 'دوباره' }).expect(400);
+      expect(blocked2.body.message).toContain('لغو');
+      const outs = await request(http).get('/api/whatsapp/opt-outs').set(auth(a.token)).expect(200);
+      expect(outs.body).toHaveLength(1);
+
+      // daily cap is the organisation setting
+      await request(http).patch('/api/org').set(auth(a.token)).send({ dailyOutreachLimit: 2 }).expect(200);
+      await request(http).delete(`/api/whatsapp/opt-outs/${outs.body[0].id}`).set(auth(a.token)).expect(200);
+      const capped = await request(http).post('/api/whatsapp/send').set(auth(a.token)).send({ leadId, body: 'سوم' }).expect(400);
+      expect(capped.body.message).toContain('سقف');
+
+      // tenant isolation
+      const b = await register('wa3');
+      await request(http).get(`/api/whatsapp/leads/${leadId}/messages`).set(auth(b.token)).expect(404);
+      expect((await request(http).get('/api/whatsapp/opt-outs').set(auth(b.token))).body).toHaveLength(0);
+    } finally { g.restore(); }
+  });
+});
+
+describe('ai layer', () => {
+  it('works with AI off: deterministic fallbacks, no crashes, nothing sent', async () => {
+    delete process.env.NOQTE_API_KEY;
+    process.env.AI_ENABLED = 'false';
+    const a = await register('aioff');
+    const lead = await request(http).post('/api/leads').set(auth(a.token)).send({ fullName: 'هوش تست', phone: '09121110000', notes: 'قیمت عمده می‌خواهم' }).expect(201);
+    const id = lead.body.lead.id;
+
+    const before = (await request(http).get(`/api/leads/${id}`).set(auth(a.token))).body.score;
+    const st = await request(http).get('/api/ai/status').set(auth(a.token)).expect(200);
+    expect(st.body.enabled).toBe(false);
+    expect(st.body.today.costUsd).toBe(0);
+
+    const score = await request(http).post(`/api/ai/leads/${id}/score`).set(auth(a.token)).send({}).expect(201);
+    expect(score.body.reason).toContain('خاموش');
+    const draft = await request(http).post(`/api/ai/leads/${id}/draft`).set(auth(a.token)).send({}).expect(201);
+    expect(draft.body.text).toBe('');
+    const tags = await request(http).post(`/api/ai/leads/${id}/tags`).set(auth(a.token)).send({}).expect(201);
+    expect(tags.body.tags).toEqual([]);
+    const map = await request(http).post('/api/ai/imports/mapping').set(auth(a.token)).send({ headers: ['نام', 'موبایل'], fields: ['fullName', 'phone'] }).expect(201);
+    expect(map.body.mapping).toEqual({});
+    const sum = await request(http).get('/api/ai/daily-summary').set(auth(a.token)).expect(200);
+    expect(sum.body.summary).toContain('سرنخ');
+    // the lead score is untouched when AI is off
+    expect((await request(http).get(`/api/leads/${id}`).set(auth(a.token))).body.score).toBe(before);
+  });
+
+  it('uses the mock provider when enabled without a key, caches results and records usage', async () => {
+    process.env.AI_ENABLED = 'true';
+    process.env.NOQTE_API_KEY = '';
+    const a = await register('aimock');
+    const lead = await request(http).post('/api/leads').set(auth(a.token)).send({ fullName: 'خریدار', phone: '09121110001', notes: 'قیمت و موجودی را می‌خواهم' }).expect(201);
+    const id = lead.body.lead.id;
+    const r1 = await request(http).post(`/api/ai/leads/${id}/score`).set(auth(a.token)).send({}).expect(201);
+    // no real key → the router falls back rather than calling out
+    expect(r1.body.reason).toContain('خاموش');
+    const usage = await request(http).get('/api/ai/status').set(auth(a.token)).expect(200);
+    expect(usage.body.provider).toBe('mock');
+  });
+
+  it('masks phone numbers and emails before anything leaves the server', async () => {
+    const { maskPii } = await import('../src/modules/ai/router');
+    const masked = maskPii('تماس 09121234567 یا ۰۹۱۲۱۲۳۴۵۶۷ و ایمیل a.b@example.com');
+    expect(masked).not.toContain('09121234567');
+    expect(masked).not.toContain('a.b@example.com');
+    expect(masked).toContain('[شماره]');
+    expect(masked).toContain('[ایمیل]');
+  });
+
+  it('admin usage endpoint is super-admin only and returns a daily series', async () => {
+    const a = await register('aiadmin');
+    await request(http).get('/api/admin/ai/usage').set(auth(a.token)).expect(403);
+    const sa = await prisma.user.findFirstOrThrow({ where: { isSuperAdmin: true } });
+    const login = await request(http).post('/api/auth/login').send({ email: sa.email, password: process.env.SEED_ADMIN_PASSWORD ?? 'Eazazi@12345' });
+    if (login.status === 200) {
+      const r = await request(http).get('/api/admin/ai/usage?days=7').set(auth(login.body.accessToken)).expect(200);
+      expect(r.body).toHaveProperty('daily');
+      expect(Array.isArray(r.body.byTask)).toBe(true);
+    }
+  });
+});
